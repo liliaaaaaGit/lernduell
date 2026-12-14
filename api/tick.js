@@ -4,16 +4,17 @@
 import * as webpush from 'web-push';
 import { createClient } from '@supabase/supabase-js';
 import { SUPABASE_URL, VAPID_PUBLIC_KEY } from '../shared/config.js';
+import { SPRUECHE, pickSpruch, dauerText } from '../shared/sprueche.js';
 
 const message = (s) => {
-  const what = s.label ? ` · ${s.label}` : '';
+  const ctx = { dauer: dauerText(s.minutes * 60), round: s.round, rounds: s.rounds, next: s.round + 1, pause: s.break_minutes };
   if (s.kind === 'break') {
-    return { title: 'Pause vorbei ⏰', body: `Runde ${s.round + 1} von ${s.rounds} wartet auf dich.`, tag: 'session' };
+    return { title: `Pause vorbei · Runde ${s.round + 1}/${s.rounds}`, body: pickSpruch(SPRUECHE.breakOver, ctx).text, tag: 'session' };
   }
   if (s.next_break) {
-    return { title: `Runde ${s.round}/${s.rounds} geschafft 🎉`, body: `${s.minutes} Min${what}. Jetzt ${s.break_minutes} Min Pause.`, tag: 'session' };
+    return { title: `Runde ${s.round}/${s.rounds} geschafft`, body: pickSpruch(SPRUECHE.roundDone, ctx).text, tag: 'session' };
   }
-  return { title: 'Session geschafft 🎉', body: `${s.minutes} Min${what} – stark. +${s.minutes + 10} XP`, tag: 'session' };
+  return { title: `${ctx.dauer} geschafft · +${s.minutes + 10} XP`, body: pickSpruch(SPRUECHE.done, ctx).text, tag: 'session' };
 };
 
 export default async function handler(req, res) {

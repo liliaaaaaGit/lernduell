@@ -4,6 +4,29 @@ import { fmtClock, fmtDur, clock, berlinDay } from '../lib/time.js';
 import { dailyMap, streak } from '../lib/stats.js';
 import { chime, pushState, enablePush } from '../lib/push.js';
 import { Avatar, Ring, Modal, Mascot } from '../components/ui.jsx';
+import { SPRUECHE, pickSpruch, dauerText } from '../../shared/sprueche.js';
+
+// Spruch auswählen, mit Freundinnen-Varianten und ohne direkte Wiederholungen
+const spruchFor = (type, d, uid, extra = {}) => {
+  const recent = load('ld_recent', []);
+  const friend = d?.friends?.[0];
+  const today = berlinDay();
+  const secs = (id) => d?.daily?.find((x) => x.user_id === id && x.day === today)?.seconds || 0;
+  const ctx = { dauer: dauerText(extra.seconds), friend: friend?.name, ...extra };
+  let pool = SPRUECHE[type];
+  if (friend && type === 'done' && Math.random() < 0.3) {
+    if (secs(friend.id) > secs(uid)) pool = SPRUECHE.doneFriendAhead;
+    else if (secs(friend.id) > 0) pool = SPRUECHE.doneFriendBehind;
+  }
+  if (friend && type === 'stopped') {
+    const learning = d.running.some((r) => r.user_id === friend.id && r.kind === 'focus');
+    if (learning && Math.random() < 0.4) pool = SPRUECHE.stoppedFriendLearning;
+    else if (Math.random() < 0.15) pool = SPRUECHE.stoppedFriend;
+  }
+  const { raw, text } = pickSpruch(pool, ctx, recent);
+  save('ld_recent', [raw, ...recent].slice(0, 10));
+  return text;
+};
 
 const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } };
 const save = (k, v) => localStorage.setItem(k, JSON.stringify(v));
@@ -42,13 +65,18 @@ export default function Timer({ data, uid, refresh, toast, level }) {
       const fresh = await refresh();
       const stillRunning = fresh?.running.find((r) => r.user_id === uid);
       if (s.kind === 'focus') {
-        setDone({ kind: 'focus', seconds: s.planned_minutes * 60, label: s.label, full: true });
+        const moreRounds = s.mode === 'pomodoro' && s.round < s.rounds;
+        setDone({ kind: 'focus', seconds: s.planned_minutes * 60, label: s.label, full: true, moreRounds,
+          text: moreRounds
+            ? spruchFor('roundDone', fresh, uid, { seconds: s.planned_minutes * 60, round: s.round, rounds: s.rounds, pause: s.break_minutes || pBreak })
+            : spruchFor('done', fresh, uid, { seconds: s.planned_minutes * 60 }) });
         if (s.mode === 'pomodoro' && s.round < s.rounds && !stillRunning) {
           await api.startBreak({ minutes: s.break_minutes || pBreak, round: s.round, rounds: s.rounds, label: s.label }).catch(() => {});
           refresh();
         } else if (s.mode === 'pomodoro' && s.round >= s.rounds) setPomo(null);
       } else {
-        setDone({ kind: 'break', round: s.round, rounds: s.rounds });
+        setDone({ kind: 'break', round: s.round, rounds: s.rounds,
+          text: spruchFor('breakOver', fresh, uid, { round: s.round, rounds: s.rounds, next: s.round + 1 }) });
       }
     })();
   }, [now, mine]);
@@ -78,8 +106,9 @@ export default function Timer({ data, uid, refresh, toast, level }) {
     try {
       const s = await api.finishSession(mine.id, cancel);
       setPomo(null);
-      await refresh();
-      if (!cancel && mine.kind === 'focus') setDone({ kind: 'focus', seconds: s.duration_seconds ?? 0, label: mine.label, full: false });
+      const fresh = await refresh();
+      const secs = s.duration_seconds ?? 0;
+      if (!cancel && mine.kind === 'focus') setDone({ kind: 'focus', seconds: secs, label: mine.label, full: false, text: spruchFor('stopped', fresh, uid, { seconds: secs }) });
     } catch (e) { toast(e.message); }
     setBusy(false);
   };
@@ -159,20 +188,19 @@ export default function Timer({ data, uid, refresh, toast, level }) {
 
       {done && (
         <Modal onClose={() => setDone(null)}>
-          <Mascot size={110} />
+          <Mascot size={96} mood={done.kind === 'focus' && !done.full ? 'meh' : 'happy'} />
+          <p style={{ fontSize: 19, fontWeight: 800, lineHeight: 1.4, margin: '10px 0 14px' }}>{done.text}</p>
+          {done.kind === 'focus' && (
+            <div className="row" style={{ justifyContent: 'center', gap: 6, flexWrap: 'wrap', marginBottom: 18 }}>
+              <span className="pill">{fmtDur(done.seconds)}{done.label ? ` · ${done.label}` : ''}</span>
+              <span className="pill teal">+{Math.floor(done.seconds / 60) + (done.full ? 10 : 0)} XP</span>
+            </div>
+          )}
           {done.kind === 'focus' ? (
-            <>
-              <h2 style={{ fontSize: 26, marginTop: 6 }}>{done.full ? 'Geschafft! 🎉' : 'Gespeichert 👍'}</h2>
-              <p className="muted" style={{ fontWeight: 700 }}>{fmtDur(done.seconds)}{done.label ? ` · ${done.label}` : ''}</p>
-              <div className="pill teal" style={{ fontSize: 16, padding: '8px 14px' }}>+{Math.floor(done.seconds / 60) + (done.full ? 10 : 0)} XP</div>
-              <div style={{ height: 16 }} />
-              <button className="btn block" onClick={() => setDone(null)}>{pomo && pomo.round < pomo.rounds ? 'Pause genießen ☕' : 'Nice'}</button>
-            </>
+            <button className="btn block" onClick={() => setDone(null)}>{done.moreRounds ? 'Pause ☕' : done.full ? 'Okay.' : 'Ich weiß.'}</button>
           ) : (
             <>
-              <h2 style={{ fontSize: 24, marginTop: 6 }}>Pause vorbei ⏰</h2>
-              <p className="muted">Runde {done.round + 1} von {done.rounds} wartet.</p>
-              <button className="btn block" onClick={() => { setDone(null); nextRound(); }}>▶ Weiter geht's</button>
+              <button className="btn block" onClick={() => { setDone(null); nextRound(); }}>▶ Na gut</button>
               <div style={{ height: 10 }} />
               <button className="link" onClick={() => { setDone(null); setPomo(null); }}>Für heute reicht's</button>
             </>
