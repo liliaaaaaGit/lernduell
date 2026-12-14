@@ -1,7 +1,7 @@
 // Wird von Supabase (pg_cron) alle 20 Sekunden aufgerufen:
 // schließt abgelaufene Sessions ab und schickt die Push-Nachricht.
 // Benötigte Vercel-Umgebungsvariablen: SUPABASE_SERVICE_ROLE_KEY, VAPID_PRIVATE_KEY
-import webpush from 'web-push';
+import * as webpush from 'web-push';
 import { createClient } from '@supabase/supabase-js';
 import { SUPABASE_URL, VAPID_PUBLIC_KEY } from '../shared/config.js';
 
