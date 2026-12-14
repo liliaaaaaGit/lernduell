@@ -29,8 +29,8 @@ export default function Auth() {
     <div className="screen" style={{ justifyContent: 'center', paddingBottom: 40 }}>
       <div className="center">
         <Mascot size={130} />
-        <h1 style={{ fontSize: 34, marginTop: 4 }}>Lernduell</h1>
-        <p className="muted" style={{ fontWeight: 700, marginTop: 4 }}>Zusammen lernen. Gegeneinander gewinnen.</p>
+        <h1 style={{ fontSize: 34, marginTop: 4 }}>AHHHHH</h1>
+        <p className="muted" style={{ fontWeight: 700, marginTop: 4 }}>Zusammen lernen. Gemeinsam durchfallen.</p>
       </div>
 
       <div className="seg">

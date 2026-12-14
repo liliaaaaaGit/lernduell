@@ -1,4 +1,4 @@
-# Lernduell
+# AHHHHH (Repo: lernduell)
 
 Lern-Challenges für zwei (oder mehr): Timer & Pomodoro, Wettrennen („wer zuerst X Stunden“) und Wochenziele, Statistiken nebeneinander, XP & Level, Push-Nachricht am Session-Ende.
 

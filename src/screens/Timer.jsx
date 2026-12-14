@@ -138,7 +138,7 @@ export default function Timer({ data, uid, refresh, toast, level }) {
       {!api.demo && push !== 'granted' && push !== 'unsupported' && !load('ld_push_dismiss', false) && (
         push === 'needs-install' ? (
           <div className="banner info">
-            🔔 Damit du am Ende eine Nachricht bekommst: in Safari unten auf <b>Teilen</b> → <b>„Zum Home-Bildschirm“</b>, dann Lernduell von dort öffnen.
+            🔔 Damit du am Ende eine Nachricht bekommst: in Safari unten auf <b>Teilen</b> → <b>„Zum Home-Bildschirm“</b>, dann AHHHHH von dort öffnen.
           </div>
         ) : push === 'default' ? (
           <div className="card row">
@@ -146,7 +146,7 @@ export default function Timer({ data, uid, refresh, toast, level }) {
             <button className="btn sm" onClick={turnOnPush}>Aktivieren</button>
           </div>
         ) : (
-          <div className="banner">Benachrichtigungen sind blockiert – in den iPhone-Einstellungen bei Lernduell erlauben.
+          <div className="banner">Benachrichtigungen sind blockiert – in den iPhone-Einstellungen bei AHHHHH erlauben.
             <button className="link" style={{ marginLeft: 6 }} onClick={() => { save('ld_push_dismiss', true); setPush('unsupported'); }}>Ausblenden</button>
           </div>
         )

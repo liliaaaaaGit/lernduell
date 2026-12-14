@@ -27,7 +27,7 @@ export default function Profile({ data, uid, refresh, toast }) {
     setBusy(false);
   };
   const shareCode = async () => {
-    const text = `Lern mit mir auf Lernduell! Mein Code: ${me.friend_code}\n${location.origin}`;
+    const text = `Lern mit mir auf AHHHHH. Mein Elend braucht Gesellschaft. Mein Code: ${me.friend_code}\n${location.origin}`;
     try {
       if (navigator.share) await navigator.share({ text });
       else { await navigator.clipboard.writeText(text); toast('Kopiert!'); }
